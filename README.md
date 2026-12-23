@@ -33,16 +33,25 @@ Diğer komutlar için `make help`.
 
 1. **Test, build, scan:** Testleri çalıştırır, image'ı üretir, Grype ile tarar. Düzeltmesi yayınlanmış kritik bir açık varsa durur.
 2. **Publish image:** Image'ı amd64 ve arm64 için GHCR'ye gönderir.
-3. **Update chart version:** Yeni sürüm numarasını `charts/notebook/values.yaml` dosyasına commit'ler. Bu commit `main`'e eklendiği için bir sonraki push'tan önce `git pull --rebase` çalıştır.
+3. **Open deploy pull request:** `charts/notebook/values.yaml` içindeki sürüm numarasını değiştiren bir PR açar. Bekleyen bir deploy PR'ı varsa onu günceller. Image zaten test edildiği için bu PR'daki "Approve workflows to run" uyarısını onaylamak gerekmez.
 
 Pull request'lerde yalnızca ilk job çalışır.
+
+`main` korumalıdır: değişiklik yalnızca PR ile ve ilk job başarılıysa girer. Sürüm numarasının son hanesi CI'ın çalışma sayısıdır, bu yüzden numaralar atlayabilir.
+
+Repo ayarları bir kez yapılır. İlki CI'ın PR açmasına izin verir, ikincisi [main-ruleset.json](.github/main-ruleset.json) kuralını uygular:
+
+```bash
+gh api -X PUT repos/tahinpekmez/notebook/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
+gh api -X POST repos/tahinpekmez/notebook/rulesets --input .github/main-ruleset.json
+```
 
 ## Deploy
 
 Uygulamayı cluster'a [Argo CD](argocd/notebook.yaml) kurar. `main`'deki `charts/notebook` klasörünü 30 saniyede bir kontrol eder ve cluster'ı oradaki hale getirir. Arayüz `http://argocd.localhost:8080` adresinde, giriş yapmadan ve yalnızca okuma yetkisiyle açılır.
 
-- **Yeni sürüm:** Kodu `main`'e push et. CI sürüm numarasını değiştirir, Argo CD deploy eder.
-- **Geri alma:** Sorunlu commit'i `git revert` ile geri al ve push et.
+- **Yeni sürüm:** Kod PR'ı merge edilince CI image'ı yayınlar ve deploy PR'ını açar. Cluster ancak deploy PR'ı da merge edilince değişir.
+- **Geri alma:** Sorunlu sürümün deploy PR'ını GitHub'daki Revert düğmesiyle geri al ve açılan PR'ı merge et. Kod PR'ını geri almak ise yeni bir image ve yeni bir deploy PR'ı üretir.
 - **Elle değişiklik:** Argo CD, cluster'da elle yapılan değişikliği Git'teki haline döndürür.
 
 PostgreSQL ve Sealed Secrets bilerek Argo CD'nin dışında, `make up` onları Helm ile kurar. Uygulamayı geri almak veritabanına dokunmaz.

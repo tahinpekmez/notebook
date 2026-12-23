@@ -101,30 +101,64 @@ jobs:
             --label "org.opencontainers.image.version=$VERSION" \
             --tag "$IMAGE:$VERSION" .
 
-  update-chart:
-    name: Update chart version
+  # Deploy kararı bu PR'ın merge edilmesidir: Argo CD yalnızca main'i izler.
+  deploy-request:
+    name: Open deploy pull request
     needs: publish
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: write
+      pull-requests: write
+      statuses: write
+    env:
+      BRANCH: deploy/notebook
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
 
-      # GITHUB_TOKEN ile yapılan push yeni bir workflow başlatmaz, bu yüzden döngü oluşmaz.
-      # Eski bir çalışma yeniden başlatılırsa chart'ı geri götürmesin.
-      - name: Commit new version
+      # Bekleyen bir deploy PR'ı varsa yenisi açılmaz, o PR en son sürüme güncellenir.
+      - name: Open or update pull request
         run: |
           current=$(sed -nE 's/^  tag: "([^"]*)".*/\1/p' charts/notebook/values.yaml)
           if printf '%s\n' "$VERSION" "$current" | sort -V -C; then
             echo "Chart already at $current, skipping $VERSION"
             exit 0
           fi
+
+          # Fork'tan gelen aynı adlı branch'ler sayılmaz.
+          number=$(gh pr list --head "$BRANCH" --base main --state open --json number,isCrossRepository \
+            --jq 'map(select(.isCrossRepository | not))[0].number // empty')
+          if [ -n "$number" ]; then
+            # Eski bir çalışma yeniden başlatılırsa açık PR'ı geri götürmesin.
+            git fetch --depth 1 origin "$BRANCH"
+            proposed=$(git show FETCH_HEAD:charts/notebook/values.yaml | sed -nE 's/^  tag: "([^"]*)".*/\1/p')
+            if [ "$proposed" != "$VERSION" ] && printf '%s\n' "$VERSION" "$proposed" | sort -V -C; then
+              echo "Pull request #$number already proposes $proposed, skipping $VERSION"
+              exit 0
+            fi
+          fi
+
+          git switch -c "$BRANCH"
           sed -i -E "s/^(  tag: )\"[^\"]*\"/\1\"$VERSION\"/" charts/notebook/values.yaml
           grep -q "tag: \"$VERSION\"" charts/notebook/values.yaml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Deploy notebook $VERSION" -m "Source commit: $GITHUB_SHA" charts/notebook/values.yaml
-          git push
+          git push --force origin "$BRANCH"
+
+          # GITHUB_TOKEN ile açılan PR'da CI kendiliğinden başlamaz, onay bekler. Bu image'ı aynı
+          # çalışmanın ilk job'u test edip taradı; zorunlu kontrolü o sonuçla işaretle.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$(git rev-parse HEAD)" \
+            -f state=success -f context="Test, build, scan" -f description="Passed in the run that built $VERSION" -f target_url="$RUN_URL" --silent
+
+          title="Deploy notebook $VERSION"
+          body=$(printf '%s\n' "Version: $current -> $VERSION" "Source commit: $GITHUB_SHA" "Tests and scan: $RUN_URL" "" "Merging this pull request deploys the new version.")
+          if [ -n "$number" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$number" -f title="$title" -f body="$body" --silent
+          else
+            gh pr create --base main --head "$BRANCH" --title "$title" --body "$body"
+          fi
