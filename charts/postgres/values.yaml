@@ -1,0 +1,12 @@
+image:
+  repository: postgres
+  tag: "17"
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 256Mi
+
+storage: 1Gi

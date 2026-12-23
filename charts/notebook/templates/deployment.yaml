@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notebook
+spec:
+  replicas: {{ .Values.replicaCount }}
+  progressDeadlineSeconds: 60 # varsayılan 600: bozuk sürüm 10 dakika "ilerliyor" görünürdü
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0 # yeni pod Ready olmadan eskisi kapanmaz
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: notebook
+  template:
+    metadata:
+      labels:
+        app: notebook
+    spec:
+      terminationGracePeriodSeconds: 30 # preStop (5) + Spring'in kapanışı (en fazla 20) buraya sığar
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: notebook
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: APP_VERSION
+              value: {{ .Values.image.tag | quote }}
+            - name: READINESS_FORCE_FAIL
+              value: {{ .Values.readiness.forceFail | quote }}
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=75" # varsayılan 25
+            - name: DB_HOST
+              value: postgres
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres
+                  key: password
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          # Startup geçene kadar diğer iki probe çalışmaz: 5 sn x 30 = 150 sn tolerans.
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          # Trafik kararı. Başarısızsa pod trafikten çıkar, restart olmaz.
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+          # Restart kararı. Veritabanına bilerek bakmaz.
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5 # SIGTERM'den önce pod'un trafik listesinden çıkmasına zaman tanır
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp # Tomcat geçici dosya yazar, dosya sisteminin kalanı salt okunur
+          emptyDir: {}

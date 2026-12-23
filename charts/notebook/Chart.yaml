@@ -1,0 +1,5 @@
+apiVersion: v2
+name: notebook
+description: Not tutan küçük bir Spring Boot uygulaması
+type: application
+version: 0.1.0 # chart'ın kendi sürümü; uygulamanın sürümü values.yaml'daki image.tag

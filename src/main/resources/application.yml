@@ -1,0 +1,33 @@
+notebook:
+  version: ${APP_VERSION:dev}
+  readiness:
+    force-fail: ${READINESS_FORCE_FAIL:false}
+
+server:
+  shutdown: graceful # Spring Boot 3.4'ten beri varsayılan; niyet görünsün diye yazıldı.
+
+spring:
+  application:
+    name: notebook
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:notebook}
+    username: ${DB_USER:notebook}
+    password: ${DB_PASSWORD:}
+    hikari:
+      # Varsayılan 30 sn. Veritabanı düştüğünde readiness, probe timeout'undan önce cevap verebilsin.
+      connection-timeout: 2000
+  flyway:
+    # Veritabanı henüz açılmadıysa uygulama hemen çökmesin, birkaç kez denesin.
+    connect-retries: 5
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  mvc:
+    problemdetails:
+      enabled: true
+
+management:
+  endpoint:
+    health:
+      group:
+        readiness:
+          include: readinessState, db, readinessSwitch

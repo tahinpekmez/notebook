@@ -1,0 +1,8 @@
+target/
+.env
+.kube/
+.idea/
+*.iml
+.DS_Store
+sealing-key/
+*.key

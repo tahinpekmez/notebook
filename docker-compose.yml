@@ -1,0 +1,25 @@
+# Yalnızca local geliştirme için; sunumda yer almaz.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: notebook
+      POSTGRES_USER: notebook
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env dosyası yok, önce make .env çalıştır}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "notebook", "-d", "notebook"]
+      interval: 2s
+      retries: 30
+
+  notebook:
+    image: ghcr.io/tahinpekmez/notebook:${VERSION:-local}
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_VERSION: compose
+      DB_HOST: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:8081:8080"
