@@ -1,0 +1,29 @@
+# Argo CD'nin kendi kurulum ayarları (make argocd). Yalnızca varsayılandan farklı olanlar.
+global:
+  domain: argocd.localhost
+
+# Demoda kullanılmayan parçalar kapalı.
+dex: # SSO
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  replicas: 0
+
+configs:
+  params:
+    server.insecure: true # TLS yok: arayüz yalnızca bu bilgisayardan açılıyor
+  cm:
+    url: http://argocd.localhost:8080
+    # Git'e bakma aralığı. Varsayılan 120 sn + en fazla 60 sn rastgele gecikme; demo için kısaltıldı.
+    timeout.reconciliation: 30s
+    timeout.reconciliation.jitter: 0s
+    # Şifresiz giriş, ama yalnızca okuma yetkisiyle: değişikliğin tek yolu Git.
+    users.anonymous.enabled: true
+  rbac:
+    policy.default: role:readonly
+
+server:
+  ingress:
+    enabled: true
+    ingressClassName: traefik

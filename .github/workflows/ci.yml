@@ -3,7 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md"]
+    # charts/ ve argocd/ yalnızca deploy ayarı: yeni image gerekmez, değişikliği Argo CD uygular.
+    paths-ignore: ["**.md", "charts/**", "argocd/**"]
   pull_request:
 
 # Action'lar commit SHA'sına sabit: tag başka bir koda taşınabilir, SHA taşınamaz.

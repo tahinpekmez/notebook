@@ -1,0 +1,19 @@
+# Argo CD'ye neyi izleyeceğini ve nereye kuracağını söyler.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: notebook
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/tahinpekmez/notebook.git
+    targetRevision: main
+    path: charts/notebook
+  destination:
+    server: https://kubernetes.default.svc # Argo CD'nin çalıştığı cluster
+    namespace: notebook
+  syncPolicy:
+    automated:
+      prune: true # Git'ten silinen parça cluster'dan da silinir
+      selfHeal: true # cluster'da elle yapılan değişiklik geri alınır

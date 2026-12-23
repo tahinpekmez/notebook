@@ -12,7 +12,7 @@ services:
       retries: 30
 
   notebook:
-    image: ghcr.io/tahinpekmez/notebook:${VERSION:-local}
+    image: ghcr.io/tahinpekmez/notebook:local
     build: .
     depends_on:
       postgres:
