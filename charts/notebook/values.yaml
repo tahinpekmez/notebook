@@ -12,4 +12,4 @@ resources:
     memory: 768Mi # CPU limiti bilerek yok: JVM açılışını yavaşlatır
 
 readiness:
-  forceFail: false # true: uygulama açılır ama trafik almaz (bozuk sürüm demosu)
+  forceFail: true # true: uygulama açılır ama trafik almaz (bozuk sürüm demosu)
