@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Notebook</title>
+    <link rel="icon" href="data:,">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f4f5f7; color: #1c2430; font: 17px/1.5 system-ui, sans-serif; }
+        header { background: #ffd84a; }
+        header div, main { max-width: 760px; margin: auto; padding: 20px; }
+        h1 { margin: 0; font-size: 32px; }
+        form.create, article { padding: 20px; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px #0002; }
+        form.create { display: grid; gap: 12px; margin-bottom: 28px; }
+        input, textarea, button { width: 100%; padding: 12px; border: 1px solid #c4cad3; border-radius: 8px; font: inherit; }
+        textarea { resize: vertical; }
+        button { width: auto; justify-self: end; padding-inline: 28px; border: 0; background: #1c2430; color: #fff; font-weight: 700; cursor: pointer; }
+        .find { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .find h2 { margin: 0 auto 0 0; }
+        .find form { display: flex; gap: 8px; }
+        .find input { width: 110px; padding: 8px 12px; }
+        .find button { padding: 8px 18px; }
+        article { margin-bottom: 12px; overflow-wrap: anywhere; }
+        article h2 { margin: 0; font-size: 19px; }
+        article p { margin: 4px 0 8px; white-space: pre-line; }
+        time, .empty { color: #5c6675; font-size: 15px; }
+        .error { margin: 0; color: #b3261e; }
+    </style>
+</head>
+<body>
+<header>
+    <div>
+        <h1>Notebook</h1>
+    </div>
+</header>
+<main>
+    <form class="create" method="post" action="/">
+        <input name="title" aria-label="Başlık" placeholder="Başlık" maxlength="200" required>
+        <textarea name="content" aria-label="Not" placeholder="Not" maxlength="10000" rows="3"></textarea>
+        <p class="error" th:if="${invalid}">Başlık boş olamaz ve 200 karakteri geçemez.</p>
+        <button>Kaydet</button>
+    </form>
+
+    <div class="find">
+        <h2 th:text="${id == null} ? 'Notlar' : 'Not ' + ${id}">Notlar</h2>
+        <form action="/"><button>Notları getir</button></form>
+        <form action="/">
+            <input name="id" type="number" min="1" aria-label="Not numarası" placeholder="Not no" th:value="${id}" required>
+            <button>Tek notu getir</button>
+        </form>
+    </div>
+
+    <p class="empty" th:if="${notes.isEmpty()}" th:text="${id == null} ? 'Henüz not yok.' : 'Bu numarada not yok.'">Henüz not yok.</p>
+    <article th:each="note : ${notes}">
+        <h2 th:text="${note.id()} + '. ' + ${note.title()}">1. Başlık</h2>
+        <p th:text="${note.content()}">Not</p>
+        <time th:text="${dateFormat.format(note.createdAt())}">24.12.2026 18:00</time>
+    </article>
+</main>
+</body>
+</html>
