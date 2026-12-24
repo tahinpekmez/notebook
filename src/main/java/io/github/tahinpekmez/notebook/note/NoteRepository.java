@@ -12,7 +12,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class NoteRepository {
 
-    private static final int MAX_RESULTS = 100;
+    private static final int MAX_RESULTS = 50;
 
     private final JdbcClient jdbcClient;
 

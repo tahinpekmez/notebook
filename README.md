@@ -9,7 +9,7 @@ Not tutan küçük bir Spring Boot servisi. Asıl konu servis değil, commit'ten
 | Endpoint | Ne yapar |
 |---|---|
 | `POST /notes` | Not ekler: `{"title": "...", "content": "..."}` |
-| `GET /notes` | Son 100 notu listeler |
+| `GET /notes` | Son 50 notu listeler |
 | `GET /notes/{id}` | Tek bir notu getirir |
 | `GET /version` | Çalışan sürümü döner |
 
