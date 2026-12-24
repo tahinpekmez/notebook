@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/tahinpekmez/notebook
-  tag: "1.0.9" # uygulama sürümünün yazıldığı tek yer: CI yazar, Argo CD okur
+  tag: "1.0.14" # uygulama sürümünün yazıldığı tek yer: CI yazar, Argo CD okur
 
 replicaCount: 2
 
