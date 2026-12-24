@@ -8,6 +8,7 @@ Not tutan küçük bir Spring Boot servisi. Asıl konu servis değil, commit'ten
 
 | Endpoint | Ne yapar |
 |---|---|
+| `GET /` | Notları gösteren ve yeni not ekleyen web sayfası |
 | `POST /notes` | Not ekler: `{"title": "...", "content": "..."}` |
 | `GET /notes` | Son 50 notu listeler |
 | `GET /notes/{id}` | Tek bir notu getirir |
